@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Roles - {{ super() }}{% endblock %}
+
+{% block page_content %}
+<div class="page-header">
+    <h1>Role Management</h1>
+</div>
+<div class="row">
+    <div class="col-md-12">
+        <a href="{{ url_for('role.new_role') }}" class="btn btn-success">
+            <span class="glyphicon glyphicon-plus"></span> New Role
+        </a>
+        <table class="table table-striped table-bordered">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Index</th>
+                    <th>Default</th>
+                    <th>Permissions</th>
+                    <th>Parent Role</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for role in roles %}
+                <tr>
+                    <td>{{ role.id }}</td>
+                    <td>{{ role.name }}</td>
+                    <td>{{ role.index }}</td>
+                    <td>{{ 'Yes' if role.default else 'No' }}</td>
+                    <td>{{ role.permissions }}</td>
+                    <td>{{ role.parent.name if role.parent else 'None' }}</td>
+                    <td>
+                        <a href="{{ url_for('role.edit_role', role_id=role.id) }}" class="btn btn-info btn-sm">
+                            <span class="glyphicon glyphicon-pencil"></span> Edit
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

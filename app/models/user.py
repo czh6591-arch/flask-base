@@ -19,14 +19,26 @@ class Role(db.Model):
     index = db.Column(db.String(64))
     default = db.Column(db.Boolean, default=False, index=True)
     permissions = db.Column(db.Integer)
+    parent_id = db.Column(db.Integer, db.ForeignKey('roles.id'))
+    children = db.relationship('Role', backref=db.backref('parent', remote_side=[id]))
     users = db.relationship('User', backref='role', lazy='dynamic')
+
+    def get_all_permissions(self):
+        """Recursively get all permissions including those from parent roles"""
+        permissions = self.permissions
+        if self.parent:
+            permissions |= self.parent.get_all_permissions()
+        return permissions
 
     @staticmethod
     def insert_roles():
         roles = {
-            'User': (Permission.GENERAL, 'main', True),
+            'Guest': (0x00, None, 'guest', False),
+            'User': (Permission.GENERAL, 'Guest', 'main', True),
+            'Staff': (0x02, 'User', 'staff', False),
             'Administrator': (
                 Permission.ADMINISTER,
+                'Staff',
                 'admin',
                 False  # grants all permissions
             )
@@ -36,8 +48,13 @@ class Role(db.Model):
             if role is None:
                 role = Role(name=r)
             role.permissions = roles[r][0]
-            role.index = roles[r][1]
-            role.default = roles[r][2]
+            role.index = roles[r][2]
+            role.default = roles[r][3]
+            # Set parent role
+            if roles[r][1]:
+                parent_role = Role.query.filter_by(name=roles[r][1]).first()
+                if parent_role:
+                    role.parent = parent_role
             db.session.add(role)
         db.session.commit()
 
@@ -69,7 +86,7 @@ class User(UserMixin, db.Model):
 
     def can(self, permissions):
         return self.role is not None and \
-            (self.role.permissions & permissions) == permissions
+            (self.role.get_all_permissions() & permissions) == permissions
 
     def is_admin(self):
         return self.can(Permission.ADMINISTER)

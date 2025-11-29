@@ -1,0 +1,113 @@
+{% extends 'layouts/base.html' %}
+{% import 'macros/form_macros.html' as f %}
+
+{% block content %}
+    <div class="ui stackable centered grid container">
+        <div class="twelve wide column">
+            <a class="ui basic compact button" href="{{ url_for('admin.dashboard') }}">
+                <i class="caret left icon"></i>
+                Back to Dashboard
+            </a>
+            <h2 class="ui header">
+                Audit Logs
+                <div class="sub header">View and search audit logs</div>
+            </h2>
+
+            {% set flashes = {
+                'error':   get_flashed_messages(category_filter=['form-error']),
+                'warning': get_flashed_messages(category_filter=['form-check-email']),
+                'info':    get_flashed_messages(category_filter=['form-info']),
+                'success': get_flashed_messages(category_filter=['form-success'])
+            } %}
+
+            <form method="get" action="{{ url_for('role.audit_logs') }}" class="ui form">
+                <div class="fields">
+                    <div class="four wide field">
+                        <label>Action Type</label>
+                        <select class="ui search dropdown" name="action_type">
+                            <option value="">All</option>
+                            <option value="create_user">Create User</option>
+                            <option value="delete_user">Delete User</option>
+                            <option value="change_user_role">Change User Role</option>
+                            <option value="change_user_email">Change User Email</option>
+                            <option value="update_settings">Update Settings</option>
+                            <option value="login">Login</option>
+                            <option value="logout">Logout</option>
+                        </select>
+                    </div>
+                    <div class="four wide field">
+                        <label>User ID</label>
+                        <input type="text" name="user_id" value="{{ request.args.get('user_id', '') }}">
+                    </div>
+                    <div class="four wide field">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="ui primary button fluid">Filter</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="ui segment">
+                <table class="ui selectable celled table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>User ID</th>
+                            <th>Action Type</th>
+                            <th>Request Path</th>
+                            <th>IP Address</th>
+                            <th>User Agent</th>
+                            <th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr>
+                            <td>{{ log.id }}</td>
+                            <td>{{ log.user_id }}</td>
+                            <td>{{ log.action_type }}</td>
+                            <td>{{ log.request_path }}</td>
+                            <td>{{ log.ip_address }}</td>
+                            <td>{{ log.user_agent }}</td>
+                            <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="center aligned">No audit logs found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                {% if pagination.pages > 1 %}
+                <div class="ui pagination menu">
+                    {% if pagination.has_prev %}
+                    <a class="item" href="{{ url_for('role.audit_logs', page=pagination.prev_num, action_type=request.args.get('action_type'), user_id=request.args.get('user_id')) }}">
+                        Previous
+                    </a>
+                    {% else %}
+                    <a class="item disabled">Previous</a>
+                    {% endif %}
+
+                    {% for page_num in pagination.iter_pages() %}
+                        {% if page_num == pagination.page %}
+                        <a class="item active">{{ page_num }}</a>
+                        {% else %}
+                        <a class="item" href="{{ url_for('role.audit_logs', page=page_num, action_type=request.args.get('action_type'), user_id=request.args.get('user_id')) }}">
+                            {{ page_num }}
+                        </a>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a class="item" href="{{ url_for('role.audit_logs', page=pagination.next_num, action_type=request.args.get('action_type'), user_id=request.args.get('user_id')) }}">
+                        Next
+                    </a>
+                    {% else %}
+                    <a class="item disabled">Next</a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}

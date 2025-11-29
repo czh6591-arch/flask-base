@@ -1,0 +1,55 @@
+{% extends 'layouts/base.html' %}
+{% import 'macros/form_macros.html' as f %}
+
+{% block content %}
+    <div class="ui stackable centered grid container">
+        <div class="twelve wide column">
+            <a class="ui basic compact button" href="{{ url_for('role.roles') }}">
+                <i class="caret left icon"></i>
+                Back to Roles
+            </a>
+            <h2 class="ui header">
+                Create New Role
+                <div class="sub header">Create a new user role</div>
+            </h2>
+
+            {% set flashes = {
+                'error':   get_flashed_messages(category_filter=['form-error']),
+                'warning': get_flashed_messages(category_filter=['form-check-email']),
+                'info':    get_flashed_messages(category_filter=['form-info']),
+                'success': get_flashed_messages(category_filter=['form-success'])
+            } %}
+
+            <form method="post" action="{{ url_for('role.create_role') }}" class="ui form">
+                <div class="field">
+                    <label>Role Name</label>
+                    <input type="text" name="name" required>
+                </div>
+                <div class="field">
+                    <label>Role Index</label>
+                    <input type="text" name="index">
+                </div>
+                <div class="field">
+                    <div class="ui checkbox">
+                        <input type="checkbox" name="default">
+                        <label>Default Role</label>
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Permissions (Hex)</label>
+                    <input type="text" name="permissions" value="0x00">
+                </div>
+                <div class="field">
+                    <label>Parent Role</label>
+                    <select class="ui search dropdown" name="parent_id">
+                        <option value="">None</option>
+                        {% for role in roles %}
+                        <option value="{{ role.id }}">{{ role.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="ui primary button">Create Role</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}

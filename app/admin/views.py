@@ -19,7 +19,7 @@ from app.admin.forms import (
 )
 from app.decorators import admin_required
 from app.email import send_email
-from app.models import EditableHTML, Role, User
+from app.models import EditableHTML, Role, User, AuditLog
 
 admin = Blueprint('admin', __name__)
 
@@ -47,6 +47,7 @@ def new_user():
             password=form.password.data)
         db.session.add(user)
         db.session.commit()
+        AuditLog.log_action(current_user.id, 'create_user', {'user_id': user.id, 'user_email': user.email})
         flash('User {} successfully created'.format(user.full_name()),
               'form-success')
     return render_template('admin/new_user.html', form=form)
@@ -118,9 +119,11 @@ def change_user_email(user_id):
         abort(404)
     form = ChangeUserEmailForm()
     if form.validate_on_submit():
+        old_email = user.email
         user.email = form.email.data
         db.session.add(user)
         db.session.commit()
+        AuditLog.log_action(current_user.id, 'change_user_email', {'user_id': user.id, 'old_email': old_email, 'new_email': user.email})
         flash('Email for user {} successfully changed to {}.'.format(
             user.full_name(), user.email), 'form-success')
     return render_template('admin/manage_user.html', user=user, form=form)
@@ -142,9 +145,11 @@ def change_account_type(user_id):
         abort(404)
     form = ChangeAccountTypeForm()
     if form.validate_on_submit():
+        old_role = user.role.name
         user.role = form.role.data
         db.session.add(user)
         db.session.commit()
+        AuditLog.log_action(current_user.id, 'change_user_role', {'user_id': user.id, 'user_email': user.email, 'old_role': old_role, 'new_role': user.role.name})
         flash('Role for user {} successfully changed to {}.'.format(
             user.full_name(), user.role.name), 'form-success')
     return render_template('admin/manage_user.html', user=user, form=form)
@@ -171,9 +176,11 @@ def delete_user(user_id):
               'administrator to do this.', 'error')
     else:
         user = User.query.filter_by(id=user_id).first()
-        db.session.delete(user)
-        db.session.commit()
-        flash('Successfully deleted user %s.' % user.full_name(), 'success')
+        if user:
+            AuditLog.log_action(current_user.id, 'delete_user', {'user_id': user.id, 'user_email': user.email})
+            db.session.delete(user)
+            db.session.commit()
+            flash('Successfully deleted user %s.' % user.full_name(), 'success')
     return redirect(url_for('admin.registered_users'))
 
 
@@ -194,5 +201,6 @@ def update_editor_contents():
 
     db.session.add(editor_contents)
     db.session.commit()
+    AuditLog.log_action(current_user.id, 'update_settings', {'editor_name': editor_name})
 
     return 'OK', 200
