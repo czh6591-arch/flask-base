@@ -5,7 +5,7 @@ from flask_assets import Environment
 from flask_compress import Compress
 from flask_login import LoginManager
 from flask_mail import Mail
-from flask_rq import RQ
+from flask_rq2 import RQ
 from flask_sqlalchemy import SQLAlchemy
 from flask_wtf import CSRFProtect
 
@@ -18,6 +18,7 @@ mail = Mail()
 db = SQLAlchemy()
 csrf = CSRFProtect()
 compress = Compress()
+rq = RQ()
 
 # Set up Flask-Login
 login_manager = LoginManager()
@@ -44,7 +45,7 @@ def create_app(config):
     login_manager.init_app(app)
     csrf.init_app(app)
     compress.init_app(app)
-    RQ(app)
+    rq.init_app(app)
 
     # Register Jinja template functions
     from .utils import register_template_utils
@@ -74,7 +75,8 @@ def create_app(config):
     from .account import account as account_blueprint
     app.register_blueprint(account_blueprint, url_prefix='/account')
 
-    from .admin import admin as admin_blueprint
+    from .admin import admin as admin_blueprint, role as role_blueprint
     app.register_blueprint(admin_blueprint, url_prefix='/admin')
+    app.register_blueprint(role_blueprint, url_prefix='/admin')
 
     return app
